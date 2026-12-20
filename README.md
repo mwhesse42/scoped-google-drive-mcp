@@ -6,7 +6,21 @@ A small C#/.NET MCP server that gives an AI agent access to **only the Google Dr
 
 Most Drive connectors sign in as you and can see your entire Drive. This one signs in as its own Google identity, a **service account** (think of it as a separate "Claude" user with its own email address). It starts with access to nothing. You grant access the same way you would to a colleague: share a folder or file with that email address.
 
-About 400 lines of code, three tools, and unit tests for the rules that keep it scoped.
+About 470 lines of C#, three tools, and unit tests for the rules that keep it scoped.
+
+## Quick start
+
+1. Create a Google service account and download its JSON key (about 5 minutes, free).
+2. Share a Drive folder with the service account's email address, the same way you'd share it with a colleague.
+3. Point the config at the key and register the server with Claude:
+
+```
+claude mcp add scoped-drive -e SCOPED_DRIVE_CONFIG=<path-to-appsettings.json> -- <path-to-ScopedDriveMcp.exe>
+```
+
+Ask Claude *"List my Drive."* It sees only the folder you shared. Full steps are in [Setup](#setup).
+
+**Contents:** [Why I built this](#why-i-built-this) · [Tools](#tools) · [What the agent can access](#what-the-agent-can-access) · [Setup](#setup) · [Demo](#demo) · [Limits](#limits) · [Options considered](#options-considered) · [Project layout](#project-layout)
 
 ## Why I built this
 
@@ -49,6 +63,8 @@ If you set `RootFolderId` in the config, the server treats that one folder as `/
 Set `"ReadOnly": true` and the server asks Google only for read-only Drive permission, and doesn't register `write_file` at all, so the agent never sees a write tool. Even if a folder is shared as Editor, this server can't change it.
 
 ### How it's enforced
+
+> **The boundary is Google's, not this code's.** The service account only ever receives what has been shared with it, so even a bug in this server can't reach files you didn't share.
 
 1. **Identity (Google).** The service account isn't you. Google returns only what has been shared with it. This is the real boundary.
 2. **Permission requested.** In read-only mode the server asks Google for read-only access, so even an Editor share can't be used to write.
@@ -219,6 +235,13 @@ dotnet run --project tools/ScopedDriveMcp.Console -- --config <config> write "/M
 There's no "re-authenticate" step for a service account. To replace a key: create a new one on the Keys tab, point `ServiceAccountKeyFile` at it, restart Claude, then delete the old key.
 
 ## Demo
+
+<!-- TODO: record docs/demo.gif (steps 2, 3 and 5 below, about 20 seconds, dummy folder, service account email out of frame), then uncomment:
+![Claude listing a Drive that has one shared folder](docs/demo.gif)
+*Claude lists a Drive with one shared folder, reads a file, then loses access when the folder is unshared.*
+-->
+
+Try it yourself:
 
 1. Share a folder with a couple of files in it with the Claude user.
 2. Ask Claude: *"List my Drive."* It shows only that folder.
